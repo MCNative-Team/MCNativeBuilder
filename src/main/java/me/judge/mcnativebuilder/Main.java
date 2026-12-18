@@ -203,17 +203,27 @@ public class Main {
         LOGGER.debug("Finished adding processors...");
 
         try {
-            Instance install;
+            Instance install = null;
             DownloadTracker tracker = new DownloadTracker();
-            if (fabric) {
-                mcVersion = LoaderType.FABRIC.getMetadata().getMinecraftVersion(Main.version, null);
-                JudgeLibVersion judgeLibVersion = JudgeLibAPI.installVersion(mcVersion, Path.of(System.getProperty("user.dir"), "assets"), Path.of(System.getProperty("user.dir"), "libraries"), tracker);
-                install = JudgeLibAPI.createInstance(outputName, InstanceFormat.HOTSPOT_JVM, judgeLibVersion, installDir + "/" + outputName, System.getProperty("user.dir") + "/assets", graalvmInstall + "/bin/" + "java", null);
-                //install.addMod(Path.of(System.getProperty("user.dir"), "install"), "fabric-api", List.of(LoaderType.FABRIC), "fabric", Source.MODRINTH);
-            } else {
-                mcVersion = LoaderType.VANILLA.getMetadata().getMinecraftVersion(Main.version, null);
-                JudgeLibVersion judgeLibVersion = JudgeLibAPI.installVersion(mcVersion, Path.of(System.getProperty("user.dir"), "assets"), Path.of(System.getProperty("user.dir"), "libraries"), tracker);
-                install = JudgeLibAPI.createInstance(outputName, InstanceFormat.HOTSPOT_JVM, judgeLibVersion, installDir + "/" + outputName, System.getProperty("user.dir") + "/assets", graalvmInstall + "/bin/" + "java", null);
+
+            Instance[] instances = JudgeLibAPI.getInstances(Path.of(installDir + "/" + outputName));
+            for(Instance instance : instances) {
+                if(instance.instanceName().equals(outputName)) {
+                    install = instance;
+                    break;
+                }
+            }
+            if(install == null) {
+                if (fabric) {
+                    mcVersion = LoaderType.FABRIC.getMetadata().getMinecraftVersion(Main.version, null);
+                    JudgeLibVersion judgeLibVersion = JudgeLibAPI.installVersion(mcVersion, Path.of(System.getProperty("user.dir"), "assets"), Path.of(System.getProperty("user.dir"), "libraries"), tracker);
+                    install = JudgeLibAPI.createInstance(outputName, InstanceFormat.HOTSPOT_JVM, judgeLibVersion, installDir + "/" + outputName, System.getProperty("user.dir") + "/assets", graalvmInstall + "/bin/" + "java", null);
+                    //install.addMod(Path.of(System.getProperty("user.dir"), "install"), "fabric-api", List.of(LoaderType.FABRIC), "fabric", Source.MODRINTH);
+                } else {
+                    mcVersion = LoaderType.VANILLA.getMetadata().getMinecraftVersion(Main.version, null);
+                    JudgeLibVersion judgeLibVersion = JudgeLibAPI.installVersion(mcVersion, Path.of(System.getProperty("user.dir"), "assets"), Path.of(System.getProperty("user.dir"), "libraries"), tracker);
+                    install = JudgeLibAPI.createInstance(outputName, InstanceFormat.HOTSPOT_JVM, judgeLibVersion, installDir + "/" + outputName, System.getProperty("user.dir") + "/assets", graalvmInstall + "/bin/" + "java", null);
+                }
             }
             InstanceManager.saveInstance(install);
             buildDir = new File(install.gameDir());
@@ -232,7 +242,10 @@ public class Main {
             LOGGER.info("Injecting MCNativeTools-9.9 into Classpath");
             File mclibFile = new File(installDir, "MCNativeTools-9.9.jar");
             Util.extractResource("MCNativeTools-9.9.jar", mclibFile);
+            File systemLogger = new File(Main.installDir, "SystemLogger-9.9.jar");
+            Util.extractResource("SystemLogger-9.9.jar", systemLogger);
             libs.addFirst(mclibFile);
+            libs.addFirst(systemLogger);
 
             File accountDir = new File(installDir, "account");
 
@@ -434,7 +447,7 @@ public class Main {
         writer.flush();
         writer.close();
 
-        builder.command(graalvmInstall + "/bin/native-image" + OS_EXT_SHELL, "@" + argFile.getName(), "-o", out);
+        builder.command(graalvmInstall + "/native-image-crema" + OS_EXT_SHELL, "@" + argFile.getName(), "-o", out);
         builder.directory(buildDir);
         builder.inheritIO();
         if(!buildDir.exists()) {

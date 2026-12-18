@@ -46,7 +46,6 @@ public class FabricProcessor implements IProcessor {
             classpath.removeAll(toRemove);
 
             File systemLogger = new File(Main.installDir, "SystemLogger-9.9.jar");
-            Util.extractResource("SystemLogger-9.9.jar", systemLogger);
             toRemove.add(systemLogger);
         }
 
